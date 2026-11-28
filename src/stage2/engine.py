@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from collections import defaultdict
+from contextlib import nullcontext
 from typing import Dict, Optional
 
 import torch
@@ -136,37 +137,34 @@ def train_one_epoch(
         #########################################################
         model_kwargs = dict(context=context, attn_mask=context_attn_mask)
 
-        with autocast(**autocast_kwargs):
-            loss_dict = transport.training_losses(
-                ddp_model, z, model_kwargs, model_kwargs_null,
-                percep_loss=percep_loss,
-                z_clean=z_clean,
-                repa_coeff=config.repa.repa_coeff if config.repa.use_repa else None,
-                base_model_coeff=config.internal_guidance.base_model_coeff,
-                cfg_dropout_prob=config.conditioning.cfg_dropout_prob,
-                ema_model=ema_model,
-                cls_clean=cls_clean,
-                reg_coeff=config.repa.reg_coeff if config.repa.use_reg else None,
-            )
-            loss_diff = loss_dict["loss"].mean()
-            loss_percep = loss_dict.get("loss_percep", torch.tensor(0.0, device=device)).mean()
-            loss = loss_diff + loss_percep
-
-            loss_repa = loss_dict.get("loss_repa", torch.tensor(0.0, device=device)).mean()
-            loss_reg = loss_dict.get("loss_reg", torch.tensor(0.0, device=device)).mean()
-            if config.repa.use_repa:
-                loss = loss + loss_repa
-            if config.repa.use_reg:
-                loss = loss + loss_reg
-
-        loss = loss / config.training.grad_accum_steps
-
+        # Forward must also be inside no_sync, otherwise DDP still all-reduces on accumulation steps
         is_accum_step = (step + 1) % config.training.grad_accum_steps != 0
-        if is_accum_step:
-            with ddp_model.no_sync():
-                loss.backward()
-        else:
-            loss.backward()  # DDP auto-syncs gradients on final micro-step
+        with ddp_model.no_sync() if is_accum_step else nullcontext():
+            with autocast(**autocast_kwargs):
+                loss_dict = transport.training_losses(
+                    ddp_model, z, model_kwargs, model_kwargs_null,
+                    percep_loss=percep_loss,
+                    z_clean=z_clean,
+                    repa_coeff=config.repa.repa_coeff if config.repa.use_repa else None,
+                    base_model_coeff=config.internal_guidance.base_model_coeff,
+                    cfg_dropout_prob=config.conditioning.cfg_dropout_prob,
+                    ema_model=ema_model,
+                    cls_clean=cls_clean,
+                    reg_coeff=config.repa.reg_coeff if config.repa.use_reg else None,
+                )
+                loss_diff = loss_dict["loss"].mean()
+                loss_percep = loss_dict.get("loss_percep", torch.tensor(0.0, device=device)).mean()
+                loss = loss_diff + loss_percep
+
+                loss_repa = loss_dict.get("loss_repa", torch.tensor(0.0, device=device)).mean()
+                loss_reg = loss_dict.get("loss_reg", torch.tensor(0.0, device=device)).mean()
+                if config.repa.use_repa:
+                    loss = loss + loss_repa
+                if config.repa.use_reg:
+                    loss = loss + loss_reg
+
+            loss = loss / config.training.grad_accum_steps
+            loss.backward()
 
         # Step optimizer and scheduler at grad accumulation boundary
         if not is_accum_step:
