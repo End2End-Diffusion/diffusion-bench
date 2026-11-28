@@ -116,7 +116,8 @@ class RefinerBlock(nn.Module):
         super().__init__()
         self.norm1 = RMSNorm(dim)
         self.norm2 = RMSNorm(dim)
-        self.attn = NormAttention(dim, dim // 128)
+        num_heads = max(h for h in range(1, max(dim // 128, 1) + 1) if dim % h == 0)  # ~128-d heads; 1728 -> 12
+        self.attn = NormAttention(dim, num_heads)
         self.mlp = SwiGLUFFN(dim, int(2 / 3 * dim * mlp_ratio))
         self.rope = nn.Identity()  # no positional encoding inside the refiner
         # zero-init residual branches: each block starts as identity
