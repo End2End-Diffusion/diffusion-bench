@@ -45,7 +45,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ckpt", type=str, default=None)
     parser.add_argument("--sync-checkpoints", action="store_true")
     parser.add_argument("--compile", action=argparse.BooleanOptionalAction, default=True, help="torch.compile the training loss function (--no-compile to disable)")
-    parser.add_argument("--compile-encoders", action=argparse.BooleanOptionalAction, default=False, help="also torch.compile the frozen VAE encoder (--no-compile-encoders to disable)")
     return parser.parse_args()
 
 
@@ -200,9 +199,6 @@ def main():
 
     if args.compile:
         transport.training_losses = torch.compile(transport.training_losses)
-    if args.compile_encoders:  # not the text encoder: HF hidden-state capture breaks under torch.compile
-        if hasattr(rae, "vae"):
-            rae.vae.encoder = torch.compile(rae.vae.encoder)
 
     #########################################################
     # Resume setup
