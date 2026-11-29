@@ -61,10 +61,11 @@ class RMSNorm(torch.nn.Module):
 
 
 class NormAttention(nn.Module):
-    def __init__(self, dim: int, num_heads: int):
+    def __init__(self, dim: int, num_heads: int, math_attn: bool = False):
         super().__init__()
         assert dim % num_heads == 0, 'dim should be divisible by num_heads'
         self.num_heads, self.dim, self.head_dim = num_heads, dim, dim // num_heads
+        self.math_attn = math_attn
 
         self.q = nn.Linear(dim, dim)
         self.k = nn.Linear(dim, dim)
@@ -81,7 +82,13 @@ class NormAttention(nn.Module):
         q = self.q_norm(q)
         k = self.k_norm(k)
         q, k = rope(q), rope(k)
-        out = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
+        if self.math_attn:  # explicit attention for very short sequences with huge batch (flash bwd crashes there)
+            attn = (q @ k.transpose(-2, -1)) * self.head_dim ** -0.5
+            if attn_mask is not None:
+                attn = attn + attn_mask
+            out = attn.softmax(dim=-1).to(v.dtype) @ v
+        else:
+            out = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
         out = out.permute(0, 2, 1, 3).reshape(B, N, self.dim)
         return self.proj(out)
 
@@ -112,12 +119,12 @@ class GaussianFourierEmbedding(nn.Module):
 
 
 class RefinerBlock(nn.Module):
-    def __init__(self, dim, mlp_ratio=4.0):
+    def __init__(self, dim, mlp_ratio=4.0, math_attn=False):
         super().__init__()
         self.norm1 = RMSNorm(dim)
         self.norm2 = RMSNorm(dim)
         num_heads = max(h for h in range(1, max(dim // 128, 1) + 1) if dim % h == 0)  # ~128-d heads; 1728 -> 12
-        self.attn = NormAttention(dim, num_heads)
+        self.attn = NormAttention(dim, num_heads, math_attn=math_attn)
         self.mlp = SwiGLUFFN(dim, int(2 / 3 * dim * mlp_ratio))
         self.rope = nn.Identity()  # no positional encoding inside the refiner
         # zero-init residual branches: each block starts as identity
@@ -135,7 +142,8 @@ class TextRefiner(nn.Module):
     -> attention across tokens -> [B, T, H]. Starts as mean over layers + projection."""
     def __init__(self, context_dim, hidden_size, n_tokens, num_text_layers, num_layerwise_blocks=2, num_refiner_blocks=2):
         super().__init__()
-        self.layerwise_blocks = nn.ModuleList([RefinerBlock(context_dim) for _ in range(num_layerwise_blocks)])
+        # sequence = L text layers (~8) over B*T rows: too many rows for flash attention, so use math attention
+        self.layerwise_blocks = nn.ModuleList([RefinerBlock(context_dim, math_attn=True) for _ in range(num_layerwise_blocks)])
         self.projector = nn.Linear(num_text_layers, 1, bias=False)
         nn.init.constant_(self.projector.weight, 1.0 / num_text_layers)
         self.norm = RMSNorm(context_dim)
