@@ -40,7 +40,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train Stage-2 transport model on RAE latents.")
     parser.add_argument("--config", type=str, required=True, help="YAML config file.")
     parser.add_argument("--results-dir", type=str, default="ckpts")
-    parser.add_argument("--precision", type=str, choices=["fp32", "bf16"], default="fp32")
+    parser.add_argument("--precision", type=str, choices=["fp32", "bf16"], default="bf16")
     parser.add_argument("--wandb", action="store_true")
     parser.add_argument("--ckpt", type=str, default=None)
     parser.add_argument("--sync-checkpoints", action="store_true")
