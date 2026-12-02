@@ -101,9 +101,20 @@ def load_stage2_checkpoint(
     return checkpoint.get("epoch", 0), checkpoint.get("step", 0)
 
 
+def load_stage2_weights(path: str, model: torch.nn.Module, ema_model: torch.nn.Module) -> None:
+    """Init model + EMA weights only (e.g. 512px from a 256px run); optimizer and step start fresh.
+    RoPE tables depend on the token count, so they are rebuilt rather than loaded."""
+    checkpoint = torch.load(path, map_location="cpu")
+    for key, module in (("model", model), ("ema", ema_model)):
+        state = {k: v for k, v in checkpoint[key].items() if "rope." not in k}
+        missing, unexpected = module.load_state_dict(state, strict=False)
+        assert not unexpected and all("rope." in k for k in missing), (missing, unexpected)
+
+
 __all__ = [
     "save_stage1_checkpoint",
     "load_stage1_checkpoint",
     "save_stage2_checkpoint",
     "load_stage2_checkpoint",
+    "load_stage2_weights",
 ]
