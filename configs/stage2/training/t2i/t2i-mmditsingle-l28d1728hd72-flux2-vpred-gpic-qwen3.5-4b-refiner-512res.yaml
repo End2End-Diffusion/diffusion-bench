@@ -54,14 +54,14 @@ dataset:
 
 # 512px fine-tune of the 256px run: --init-from <256px final ckpt>; no online eval
 training:
-  epochs: 25  # 25 virtual epochs x 2,000 optimizer steps = 50k steps (~12.8M images at batch 256)
+  epochs: 50  # 50 virtual epochs x 1,000 optimizer steps = 50k steps (~12.8M images at batch 256)
   global_batch_size: 256
   grad_accum_steps: 8  # 4/GPU x 8; 4x image tokens vs 256px
   ema_decay: 0.9999  # ~0.9995^(1/4) for 4x smaller batch; 0.9999^50k ~= e^-5 of init left
   num_workers: 4
-  virtual_epoch_steps: 2000
+  virtual_epoch_steps: 1000
   log_interval: 100
-  checkpoint_interval: 5  # every 10k steps
+  checkpoint_interval: 5  # every 5k steps
   sample_every: 5000
   clip_grad: 1.0
   global_seed: 42
@@ -71,8 +71,8 @@ training:
     weight_decay: 0.0
   scheduler:
     type: linear
-    warmup_epochs: 0.5  # 1k steps from zero, then constant
-    decay_end_epoch: 25
+    warmup_epochs: 1  # 1k steps from zero, then constant
+    decay_end_epoch: 50
     base_lr: 1.0e-4
     final_lr: 1.0e-4
     warmup_from_zero: true
