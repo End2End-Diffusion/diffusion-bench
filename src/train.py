@@ -27,7 +27,7 @@ from stage2.models import Stage2ModelProtocol
 from stage2.transport import create_sampler, create_transport
 from stage2.utils import setup_text_encoder, validate_stage2_config
 from stage2.perceptual_loss import PerceptualLoss
-from utils.checkpoint import load_stage2_checkpoint, save_stage2_checkpoint
+from utils.checkpoint import load_stage2_checkpoint, load_stage2_weights, save_stage2_checkpoint
 from utils.dist_utils import cleanup_distributed, main_process_first, setup_distributed
 from utils.model_utils import instantiate_from_config
 from utils.optim_utils import build_optimizer, build_scheduler
@@ -43,6 +43,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--precision", type=str, choices=["fp32", "bf16"], default="bf16")
     parser.add_argument("--wandb", action="store_true")
     parser.add_argument("--ckpt", type=str, default=None)
+    parser.add_argument("--init-from", type=str, default=None, help="Init model/EMA weights from a checkpoint (fresh optimizer/step), e.g. 512px from 256px")
     parser.add_argument("--sync-checkpoints", action="store_true")
     parser.add_argument("--compile", action=argparse.BooleanOptionalAction, default=True, help="torch.compile the training loss function (--no-compile to disable)")
     return parser.parse_args()
@@ -210,6 +211,9 @@ def main():
         start_epoch, global_step = load_stage2_checkpoint(ckpt_path, ddp_model, ema_model, optimizer, scheduler)
         logger.info(f"[Rank {rank}] Resumed from {ckpt_path} (epoch={start_epoch}, step={global_step}).")
     else:
+        if args.init_from:
+            load_stage2_weights(args.init_from, ddp_model.module, ema_model)
+            logger.info(f"[Rank {rank}] Initialized weights from {args.init_from}.")
         if rank == 0:
             save_worktree(experiment_dir, config)
             logger.info(f"Saved training worktree and config to {experiment_dir}.")
