@@ -56,7 +56,7 @@ dataset:
 training:
   epochs: 50  # 50 virtual epochs x 1,000 optimizer steps = 50k steps (~12.8M images at batch 256)
   global_batch_size: 256
-  grad_accum_steps: 8  # 4/GPU x 8; 4x image tokens vs 256px
+  grad_accum_steps: 4  # 8/GPU x 4; 4x image tokens vs 256px
   ema_decay: 0.9999  # ~0.9995^(1/4) for 4x smaller batch; 0.9999^50k ~= e^-5 of init left
   num_workers: 4
   virtual_epoch_steps: 1000
