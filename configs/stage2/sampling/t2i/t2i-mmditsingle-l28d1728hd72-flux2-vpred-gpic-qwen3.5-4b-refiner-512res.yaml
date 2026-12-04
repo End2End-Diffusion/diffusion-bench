@@ -1,0 +1,117 @@
+stage_1:
+  target: stage1.Flux2VAE
+  params:
+    resolution: 512
+
+stage_2:
+  target: stage2.models.lightningDiT.LightningDiT  # MMDiT-Single = LightningDiT + adaLN-single
+  ckpt: 'pretrained_models/t2i/ckpts/t2i-mmditsingle-l28d1728hd72-flux2-vpred-gpic-qwen3.5-4b-refiner-512res-50k.pt'  # 100k steps at 256px + 50k at 512px
+  params:
+    time_cond: 'adaln'
+    input_size: 32
+    patch_size: 1
+    in_channels: 128
+    hidden_size: 1728
+    depth: 28
+    num_heads: 24
+    mlp_ratio: 4.0
+
+conditioning:
+  type: "text"
+  cfg_dropout_prob: 0.1
+  text_encoder:
+    model_name: "Qwen/Qwen3.5-4B"
+    max_length: 256
+    system_prompt: "Generate an image: "
+    layers: "4:33:4"     # 8 of Qwen3.5-4B's 33 hidden states (4, 8, ..., 32) fed to the refiner
+    feature_norm: "ln"   # per-layer LayerNorm; LLM hidden-state scales differ a lot across depth
+  refiner:
+    enable: true
+    num_layerwise_blocks: 2  # attention across the 8 layers, per token
+    num_refiner_blocks: 2    # bidirectional attention across tokens
+
+transport:
+  prediction: 'velocity'
+  time_dist_type: 'logit-normal_0_1'
+
+sampler:
+  num_steps: 50
+
+guidance:
+  cfg:
+    scale: 6.0
+    t_min: 0.0
+    t_max: 1.0
+
+dataset:
+  target: 'blip3o'
+  type: 'wds'
+  data_dir: "./data/gpic-512"
+  split: ["train"]
+  condition_type: "text"
+  shuffle_buffer: 10000
+  seed: 42
+  shared_tmpdir: "~/tmp"
+
+# 512px fine-tune of the 256px run (--init-from its 100k ckpt)
+training:
+  epochs: 50  # 50 virtual epochs x 1,000 optimizer steps = 50k steps (~12.8M images at batch 256)
+  global_batch_size: 256
+  grad_accum_steps: 4  # 8/GPU x 4; 4x image tokens vs 256px
+  ema_decay: 0.9999  # ~0.9995^(1/4) for 4x smaller batch; 0.9999^50k ~= e^-5 of init left
+  num_workers: 4
+  virtual_epoch_steps: 1000
+  log_interval: 100
+  checkpoint_interval: 5  # every 5k steps
+  sample_every: 5000
+  clip_grad: 1.0
+  global_seed: 42
+  optimizer:
+    lr: 1.0e-4
+    betas: [0.9, 0.95]
+    weight_decay: 0.0
+  scheduler:
+    type: linear
+    warmup_epochs: 1  # 1k steps from zero, then constant
+    decay_end_epoch: 50
+    base_lr: 1.0e-4
+    final_lr: 1.0e-4
+    warmup_from_zero: true
+  image_size: 512
+
+eval:
+  eval_interval: 10000
+  eval_model: false
+  eval_dir: "results/evals/stage2/sampling/t2i-mmditsingle-l28d1728-gpic512-qwen3.5-4b-refiner"
+  datasets:
+    geneval:
+      type: 'hf'
+      data_dir: './data'
+      split: 'val'
+      condition_type: 'text'
+      metrics: ['geneval']
+    dpgbench:
+      type: 'hf'
+      data_dir: './data'
+      split: 'val'
+      condition_type: 'text'
+      metrics: ['dpgbench']
+    genaibench:
+      type: 'hf'
+      data_dir: './data'
+      split: 'val'
+      condition_type: 'text'
+      metrics: ['vqascore_clip-flant5-xxl']
+    gpic:  # GPIC protocol: 50K val captions; FD references computed online
+      target: 'gpic-512'
+      type: 'hf'
+      data_dir: './data'
+      split: 'eval/val'
+      condition_type: 'text'
+      metrics: ['fid', 'fd_dinov2_cls']
+
+misc:
+  latent_size: [128, 32, 32]
+  num_classes: 1000
+  time_dist_shift_dim: 131072  # 128 x 32 x 32; shift sqrt(131072/4096) ~= 5.7 (256px run: ~2.8)
+  time_dist_shift_base: 4096

@@ -28,6 +28,8 @@
 
 ## News
 
+> 🎉 **New: 1B GPIC T2I checkpoints.** MMDiT-Single (1.27B) with a Qwen3.5-4B text encoder + refiner on `FLUX.2-VAE`, trained on GPIC: 100K steps at 256px, then 50K more at 512px. The checkpoints are on [HuggingFace](https://huggingface.co/diffusion-bench) and their `training/` + `sampling/` configs are in the repo; prepare the data with `scripts/prepare_gpic.py`.
+
 > 🎉 **New: 512-res T2I checkpoints.** We've released pretrained 512×512 T2I models on three VAEs: `Qwen-Image-VAE`, `E2E-Qwen-Image-VAE`, and `FLUX.2-VAE`; trained at batch size 1024 for 10 epochs on BLIP3o (pretrained-only, no SFT). The checkpoints and training logs are on [HuggingFace](https://huggingface.co/diffusion-bench), and their `training/` + `sampling/` configs are now in the repo; prepare the data with `scripts/prepare.py --data t2i-res512`.
 
 > We have released a very **preliminary** technical report for DiffusionBench v0.1! We plan to update it heavily going forward, add new contributors/authors, and work with the community to make DiffusionBench more robust and better. Please join us!
