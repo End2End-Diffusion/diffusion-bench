@@ -116,7 +116,7 @@ class BLIP3OWebDataset:
         image = sample.get("jpg") or sample.get("png") or sample.get("jpeg") or sample.get("webp")
 
         # Get caption - handle bytes or string
-        caption_raw = sample.get("txt", b"")
+        caption_raw = sample.get("txt") or (sample.get("json") or {}).get("caption", b"")
         if isinstance(caption_raw, bytes):
             caption = caption_raw.decode("utf-8").strip()
         else:
