@@ -6,6 +6,7 @@ from .clipscore import CLIPScoreEvaluator
 from .vqascore import VQAScoreEvaluator
 from .geneval import GenEvalEvaluator
 from .geneval2 import GenEval2Evaluator
+from .genolympiad import GenOlympiadEvaluator
 from .prism_bench import PrismBenchEvaluator
 from .qwen_image_bench import QwenImageBenchEvaluator
 from .dpgbench import DPGEvaluator
@@ -36,7 +37,7 @@ __all__ = [
     "calculate_rfid", "calculate_gfid",
     # evaluators
     "CLIPScoreEvaluator", "VQAScoreEvaluator", "GenEvalEvaluator", "GenEval2Evaluator", "DPGEvaluator",
-    "PrismBenchEvaluator", "QwenImageBenchEvaluator",
+    "PrismBenchEvaluator", "QwenImageBenchEvaluator", "GenOlympiadEvaluator",
     # reconstruction
     "compute_reconstruction_metrics", "evaluate_reconstruction_distributed",
     # generation

@@ -20,6 +20,7 @@ import dataclasses
 import logging
 import math
 import os
+from datetime import timedelta
 
 import torch
 import torch.distributed as dist
@@ -55,7 +56,7 @@ def main(args):
     torch.set_grad_enabled(False)
 
     # Initialize distributed
-    dist.init_process_group("nccl")
+    dist.init_process_group("nccl", timeout=timedelta(minutes=60))
     rank = dist.get_rank()
     world_size = dist.get_world_size()
     device_idx = rank % torch.cuda.device_count()
@@ -169,7 +170,7 @@ def main(args):
             model_fn, eval_sampler, tuple(config.misc.latent_size), sample_model_kwargs,
             use_guidance, rae, ds_info.dataset, len(ds_info.dataset),
             rank=rank, world_size=world_size, device=device,
-            batch_size=micro_batch_size, experiment_dir=experiment_name,
+            batch_size=micro_batch_size, experiment_dir=os.path.join(eval_dir, experiment_name),
             global_step=global_step, autocast_kwargs=autocast_kwargs,
             reference_npz_path=ds_info.reference_npz,
             shared_tmpdir=config.dataset.shared_tmpdir,

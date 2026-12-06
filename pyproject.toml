@@ -38,6 +38,7 @@ dependencies = [
   "prism-bench-evaluator",
   "qwen-image-bench-evaluator",
   "fd-evaluator",
+  "genolympiad-evaluator",
   "flash-linear-attention>=0.5.2",
 ]
 
@@ -67,6 +68,13 @@ geneval2-evaluator = { git = "https://github.com/End2End-Diffusion/diffusionbenc
 prism-bench-evaluator = { git = "https://github.com/End2End-Diffusion/diffusionbench-evals.git", subdirectory = "prism_bench", branch = "main" }
 qwen-image-bench-evaluator = { git = "https://github.com/End2End-Diffusion/diffusionbench-evals.git", subdirectory = "qwen-image-bench", branch = "main" }
 fd-evaluator = { git = "https://github.com/End2End-Diffusion/diffusionbench-evals.git", subdirectory = "fd_evaluator", branch = "main" }
+genolympiad-evaluator = { git = "https://github.com/End2End-Diffusion/diffusionbench-evals.git", subdirectory = "genolympiad", branch = "main" }
+
+[[tool.uv.dependency-metadata]]  # rapidocr-onnxruntime 1.4.4 (GenOlympiad OCR) declares python<3.13 but runs on 3.13
+name = "rapidocr-onnxruntime"
+version = "1.4.4"
+requires-python = ">=3.6"
+requires-dist = ["pyclipper>=1.2.0", "opencv-python>=4.5.1.48", "numpy<3.0.0,>=1.19.5", "six>=1.15.0", "Shapely!=2.0.4,>=1.7.1", "PyYAML", "Pillow", "onnxruntime>=1.7.0", "tqdm"]
 
 [[tool.uv.index]]
 name = "pytorch-cu128"

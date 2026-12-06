@@ -1,5 +1,5 @@
 """Distributed generation evaluation — FID, CLIPScore, VQAScore, GenEval, GenEval2, DPG-Bench,
-PRISM-Bench, Qwen-Image-Bench."""
+PRISM-Bench, Qwen-Image-Bench, GenOlympiad."""
 
 import os
 import sys
@@ -18,6 +18,7 @@ from .dpgbench import DPGEvaluator
 from .fid import calculate_gfid
 from .geneval import GenEvalEvaluator
 from .geneval2 import GenEval2Evaluator
+from .genolympiad import GenOlympiadEvaluator
 from .prism_bench import PrismBenchEvaluator
 from .qwen_image_bench import QwenImageBenchEvaluator
 from .vqascore import VQAScoreEvaluator
@@ -186,6 +187,13 @@ def evaluate_generation_distributed(
     distributional = filter_distributional(metrics_to_compute)
     online_ref = reference_npz_path is None and bool(distributional)
 
+    # GenOlympiad needs the run's folder (judge cache) and the text encoder (prompts it would cut).
+    requested = _requested_submetrics(metrics_to_compute, 'genolympiad', GenOlympiadEvaluator.METRICS)
+    if requested and condition_type == 'text':
+        evaluators['genolympiad'] = GenOlympiadEvaluator(
+            os.path.join(experiment_dir, 'genolympiad'), f'step{global_step:07d}', text_encoder)
+        local_scores.update({f'genolympiad_{sub}': {'sum': 0.0, 'count': 0} for sub in requested})
+
     # Generate images on this rank
     generations, reals = [], []
     iterator = tqdm(loader, desc=f"[Rank {rank}] Sampling", file=sys.stdout) if rank == 0 else loader
@@ -249,7 +257,7 @@ def evaluate_generation_distributed(
                 batch_scores = evaluators['dpgbench'].compute_batch_scores(gen_np, list(cond))
                 local_scores['dpgbench']['sum'] += batch_scores.sum().item()
                 local_scores['dpgbench']['count'] += len(cond)
-            for name in ('geneval2', 'qwen_image_bench'):
+            for name in ('geneval2', 'qwen_image_bench', 'genolympiad'):
                 if name in evaluators:
                     batch_scores = evaluators[name].compute_batch_scores(gen_np, list(cond))
                     _accumulate_submetrics(local_scores, name, batch_scores)

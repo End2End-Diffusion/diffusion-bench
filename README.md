@@ -138,7 +138,7 @@ For ImageNet, pick the CFG-off baseline (`[STAGE2_CONFIG_PATH].yaml`) or the per
 | **Tasks** | `ImageNet`: class-conditional generation <br>`T2I`: text-to-image generation |
 | **Text Conditioning** | `Qwen3` / `Qwen3.5` encoders, multi-layer features (`layers`, `feature_norm`, `system_prompt`) <br>`TextRefiner`: trainable cross-layer + token refiner |
 | **Training Data** | `ImageNet` <br>`BLIP3o` (256/512) <br>`GPIC` (256/512) |
-| **Evaluation** | ImageNet: `FID` `IS` <br>T2I: `GenEval` `GenEval2` `DPGBench` `GenAIBench` `VQAScore` `PRISM-Bench` `Qwen-Image-Bench` <br>FD ([`fd_evaluator`](https://github.com/End2End-Diffusion/diffusionbench-evals/tree/main/fd_evaluator)): `FID` `FD_<encoder>` `FDr6` `MIND`; without `reference_npz`, references are computed online from the eval set's images <br>GPIC protocol (`gpic-{256,512}`, `split: eval/val`): `fid` `fd_dinov2_cls` |
+| **Evaluation** | ImageNet: `FID` `IS` <br>T2I: `GenEval` `GenEval2` `DPGBench` `GenAIBench` `VQAScore` `PRISM-Bench` `Qwen-Image-Bench` <br>GenOlympiad (`genolympiad`, Gemini judge via [`genolympiad_evaluator`](https://github.com/End2End-Diffusion/diffusionbench-evals/tree/main/genolympiad), needs `GEMINI_API_KEY`): `strict` `relaxed` `withheld` (%) and per-axis scores <br>FD ([`fd_evaluator`](https://github.com/End2End-Diffusion/diffusionbench-evals/tree/main/fd_evaluator)): `FID` `FD_<encoder>` `FDr6` `MIND`; without `reference_npz`, references are computed online from the eval set's images <br>GPIC protocol (`gpic-{256,512}`, `split: eval/val`): `fid` `fd_dinov2_cls` |
 | **Training Backend** | `DDP` `FSDP [TODO]` |
 
 ## Compatibility
