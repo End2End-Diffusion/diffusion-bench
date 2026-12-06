@@ -89,6 +89,12 @@ eval:
       split: 'val'
       condition_type: 'text'
       metrics: ['geneval']
+    geneval2:
+      type: 'hf'
+      data_dir: './data'
+      split: 'val'
+      condition_type: 'text'
+      metrics: ['geneval2']
     dpgbench:
       type: 'hf'
       data_dir: './data'
@@ -101,6 +107,12 @@ eval:
       split: 'val'
       condition_type: 'text'
       metrics: ['vqascore_clip-flant5-xxl']
+    prism_bench:
+      type: 'hf'
+      data_dir: './data'
+      split: 'val'
+      condition_type: 'text'
+      metrics: ['prism_bench_qwen2.5-vl-7b']
     gpic:  # GPIC protocol: 50K val captions; FD references computed online
       target: 'gpic-256'
       type: 'hf'

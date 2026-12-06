@@ -41,7 +41,7 @@ This repo contains the unified codebase for DiffusionBench. It supports training
 <p align="center">
   <img src="assets/qualitative.webp" alt="Qualitative results from DiffusionBench" width="100%">
   <br>
-  <em><sub>Text-to-image samples at 256×256 from models trained for 200K iterations using DiffusionBench.</sub></em>
+  <em><sub>Text-to-image samples at 512×512 from the 1B GPIC model (100K iterations at 256px, then 50K at 512px; CFG 6) trained with DiffusionBench.</sub></em>
 </p>
 
 ## Quickstart
