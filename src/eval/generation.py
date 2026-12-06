@@ -1,5 +1,5 @@
 """Distributed generation evaluation — FID, CLIPScore, VQAScore, GenEval, GenEval2, DPG-Bench,
-PRISM-Bench, Qwen-Image-Bench."""
+PRISM-Bench, Qwen-Image-Bench, GenOlympiad."""
 
 import os
 import sys
@@ -8,6 +8,7 @@ from typing import Dict, List, Optional
 import numpy as np
 import torch
 import torch.distributed as dist
+from genolympiad_evaluator import GenOlympiadEvaluator
 from torch.cuda.amp import autocast
 from tqdm import tqdm
 
@@ -186,6 +187,13 @@ def evaluate_generation_distributed(
     distributional = filter_distributional(metrics_to_compute)
     online_ref = reference_npz_path is None and bool(distributional)
 
+    # GenOlympiad (Gemini judge): a fixed run_name keeps its answer cache replayable.
+    requested = _requested_submetrics(metrics_to_compute, 'genolympiad', GenOlympiadEvaluator.METRICS)
+    if requested and condition_type == 'text':
+        evaluators['genolympiad'] = GenOlympiadEvaluator(
+            os.path.join(experiment_dir, 'genolympiad'), run_name=f'step{global_step:07d}')
+        local_scores.update({f'genolympiad_{sub}': {'sum': 0.0, 'count': 0} for sub in requested})
+
     # Generate images on this rank
     generations, reals = [], []
     iterator = tqdm(loader, desc=f"[Rank {rank}] Sampling", file=sys.stdout) if rank == 0 else loader
@@ -257,6 +265,11 @@ def evaluate_generation_distributed(
                 for elem, evaluator in evaluators['prism_bench'].items():
                     batch_scores = evaluator.compute_batch_scores(gen_np, list(cond))
                     _accumulate_submetrics(local_scores, elem, batch_scores)
+
+            if 'genolympiad' in evaluators:
+                too_long = [len(text_encoder.tokenizer(p).input_ids) > text_encoder.max_length for p in cond]
+                batch_scores = evaluators['genolympiad'].compute_batch_scores(gen_np, list(cond), too_long)
+                _accumulate_submetrics(local_scores, 'genolympiad', {k: torch.from_numpy(v) for k, v in batch_scores.items()})
 
             for img in gen_np:
                 generations.append(img)

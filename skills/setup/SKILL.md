@@ -25,7 +25,7 @@ uv run python skills/setup/scripts/verify_setup.py
 - **pyproject.toml** — single source of truth for all deps
 - **uv.lock** — committed lockfile, resolves for Linux only
 - **PyTorch** — `torch` and `torchvision` pinned to `+cu128`, sourced exclusively from `https://download.pytorch.org/whl/cu128`
-- **Evaluators** — `dpg-evaluator`, `geneval-evaluator`, `geneval2-evaluator`, `prism-bench-evaluator`, `qwen-image-bench-evaluator`, `t2v-metrics` from [End2End-Diffusion/diffusionbench-evals](https://github.com/End2End-Diffusion/diffusionbench-evals) (public, HTTPS, branch `main`)
+- **Evaluators** — `dpg-evaluator`, `geneval-evaluator`, `geneval2-evaluator`, `prism-bench-evaluator`, `qwen-image-bench-evaluator`, `genolympiad-evaluator`, `t2v-metrics` from [End2End-Diffusion/diffusionbench-evals](https://github.com/End2End-Diffusion/diffusionbench-evals) (public, HTTPS, branch `main`)
 
 ## Troubleshooting
 
