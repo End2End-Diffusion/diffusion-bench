@@ -66,7 +66,7 @@ uv run python scripts/prepare_gpic.py --res 256 512
 
 # download pretrained models
 uv run hf download diffusion-bench/diffusion-bench --local-dir pretrained_models --exclude .gitattributes
-# or only the 1B GPIC checkpoints (256px 100k, 512px 50k)
+# or only the LATEST checkpoints: 1B GPIC (256px 100k, 512px 50k)
 uv run hf download diffusion-bench/diffusion-bench --local-dir pretrained_models \
   t2i/ckpts/t2i-mmditsingle-l28d1728hd72-flux2-vpred-gpic-qwen3.5-4b-refiner-100k.pt \
   t2i/ckpts/t2i-mmditsingle-l28d1728hd72-flux2-vpred-gpic-qwen3.5-4b-refiner-512res-50k.pt
