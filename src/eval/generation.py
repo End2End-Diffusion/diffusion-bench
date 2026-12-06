@@ -267,7 +267,8 @@ def evaluate_generation_distributed(
                     _accumulate_submetrics(local_scores, elem, batch_scores)
 
             if 'genolympiad' in evaluators:
-                too_long = [len(text_encoder.tokenizer(p).input_ids) > text_encoder.max_length for p in cond]
+                too_long = [len(text_encoder.tokenizer(text_encoder.system_prompt + p).input_ids) > text_encoder.max_length
+                            for p in cond]
                 batch_scores = evaluators['genolympiad'].compute_batch_scores(gen_np, list(cond), too_long)
                 _accumulate_submetrics(local_scores, 'genolympiad', {k: torch.from_numpy(v) for k, v in batch_scores.items()})
 
