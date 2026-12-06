@@ -8,7 +8,6 @@ from typing import Dict, List, Optional
 import numpy as np
 import torch
 import torch.distributed as dist
-from genolympiad_evaluator import GenOlympiadEvaluator
 from torch.cuda.amp import autocast
 from tqdm import tqdm
 
@@ -19,6 +18,7 @@ from .dpgbench import DPGEvaluator
 from .fid import calculate_gfid
 from .geneval import GenEvalEvaluator
 from .geneval2 import GenEval2Evaluator
+from .genolympiad import GenOlympiadEvaluator
 from .prism_bench import PrismBenchEvaluator
 from .qwen_image_bench import QwenImageBenchEvaluator
 from .vqascore import VQAScoreEvaluator
@@ -187,11 +187,11 @@ def evaluate_generation_distributed(
     distributional = filter_distributional(metrics_to_compute)
     online_ref = reference_npz_path is None and bool(distributional)
 
-    # GenOlympiad (Gemini judge): a fixed run_name keeps its answer cache replayable.
+    # GenOlympiad needs the run's folder (judge cache) and the text encoder (prompts it would cut).
     requested = _requested_submetrics(metrics_to_compute, 'genolympiad', GenOlympiadEvaluator.METRICS)
     if requested and condition_type == 'text':
         evaluators['genolympiad'] = GenOlympiadEvaluator(
-            os.path.join(experiment_dir, 'genolympiad'), run_name=f'step{global_step:07d}')
+            os.path.join(experiment_dir, 'genolympiad'), f'step{global_step:07d}', text_encoder)
         local_scores.update({f'genolympiad_{sub}': {'sum': 0.0, 'count': 0} for sub in requested})
 
     # Generate images on this rank
@@ -257,7 +257,7 @@ def evaluate_generation_distributed(
                 batch_scores = evaluators['dpgbench'].compute_batch_scores(gen_np, list(cond))
                 local_scores['dpgbench']['sum'] += batch_scores.sum().item()
                 local_scores['dpgbench']['count'] += len(cond)
-            for name in ('geneval2', 'qwen_image_bench'):
+            for name in ('geneval2', 'qwen_image_bench', 'genolympiad'):
                 if name in evaluators:
                     batch_scores = evaluators[name].compute_batch_scores(gen_np, list(cond))
                     _accumulate_submetrics(local_scores, name, batch_scores)
@@ -265,12 +265,6 @@ def evaluate_generation_distributed(
                 for elem, evaluator in evaluators['prism_bench'].items():
                     batch_scores = evaluator.compute_batch_scores(gen_np, list(cond))
                     _accumulate_submetrics(local_scores, elem, batch_scores)
-
-            if 'genolympiad' in evaluators:
-                too_long = [len(text_encoder.tokenizer(text_encoder.system_prompt + p).input_ids) > text_encoder.max_length
-                            for p in cond]
-                batch_scores = evaluators['genolympiad'].compute_batch_scores(gen_np, list(cond), too_long)
-                _accumulate_submetrics(local_scores, 'genolympiad', {k: torch.from_numpy(v) for k, v in batch_scores.items()})
 
             for img in gen_np:
                 generations.append(img)
